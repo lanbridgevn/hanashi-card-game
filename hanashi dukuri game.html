@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>話作りカードゲーム</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Kosugi+Maru&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:#E8394D; --yellow:#F5A623; --blue:#2D7DD2;
+    --green:#27A65C; --purple:#7B4FBE;
+    --bg:#1a1a2e; --surface:#16213e; --text:#eaf0fb; --subtle:#8899bb;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Zen Kaku Gothic New',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  .nav { display:flex; justify-content:center; gap:8px; padding:20px 16px 0; flex-wrap:wrap; }
+  .nav-btn { padding:10px 22px; border:none; border-radius:30px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; transition:all .25s; opacity:.6; letter-spacing:.5px; }
+  .nav-btn.active { opacity:1; transform:scale(1.07); box-shadow:0 4px 20px rgba(0,0,0,.4); }
+  .nav-btn:hover { opacity:.9; }
+
+  .page { display:none; padding:24px 16px 60px; max-width:900px; margin:0 auto; }
+  .page.active { display:block; }
+
+  /* GAME */
+  .game-title { text-align:center; font-size:clamp(22px,5vw,36px); font-weight:900; letter-spacing:2px; margin-bottom:6px; background:linear-gradient(135deg,#f5a623,#e8394d,#7b4fbe); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .game-subtitle { text-align:center; color:var(--subtle); font-size:13px; margin-bottom:28px; }
+  .card-row { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin-bottom:28px; }
+  .card-slot { width:150px; min-height:200px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:14px 10px; position:relative; transition:transform .2s; }
+  .card-slot-label { font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; opacity:.85; }
+  .card-slot-kanji { font-size:28px; font-weight:900; margin-bottom:10px; }
+  .card-slot-result { font-family:'Kosugi Maru',sans-serif; font-size:15px; text-align:center; min-height:50px; display:flex; align-items:center; justify-content:center; word-break:break-all; line-height:1.5; padding:6px; border-radius:8px; background:rgba(255,255,255,.1); width:100%; transition:all .3s; }
+  .card-slot-result.spinning { animation:blinkSpin .08s linear infinite; }
+  @keyframes blinkSpin { 0%{opacity:.2} 50%{opacity:1} 100%{opacity:.2} }
+  .spin-btn { margin-top:10px; padding:7px 14px; border:none; border-radius:20px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; transition:all .2s; width:100%; letter-spacing:.5px; background:var(--c); color:#fff; }
+  .spin-btn:hover { filter:brightness(1.15); transform:scale(1.04); }
+  .spin-all-btn { display:block; margin:0 auto 24px; padding:14px 40px; border:none; border-radius:40px; font-family:inherit; font-size:16px; font-weight:900; cursor:pointer; background:linear-gradient(135deg,#f5a623,#e8394d); color:#fff; letter-spacing:1px; box-shadow:0 6px 24px rgba(232,57,77,.4); transition:all .25s; }
+  .spin-all-btn:hover { transform:scale(1.06); }
+
+  .story-area { background:var(--surface); border-radius:16px; padding:20px; margin-top:10px; }
+  .story-area h3 { font-size:14px; font-weight:700; letter-spacing:1px; color:var(--subtle); margin-bottom:12px; text-transform:uppercase; }
+  .story-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .story-chip { padding:5px 12px; border-radius:20px; font-size:13px; font-weight:700; font-family:'Kosugi Maru',sans-serif; }
+
+  .conjunction-kit { border-top:1px solid rgba(255,255,255,.08); margin-top:14px; padding-top:14px; }
+  .conjunction-kit h4 { font-size:13px; color:var(--subtle); margin-bottom:10px; font-weight:700; }
+  .conjunction-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .conj-card { background:rgba(255,255,255,.06); border-radius:10px; padding:10px 12px; }
+  .conj-role { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--subtle); }
+  .conj-options { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .conj-tag { background:rgba(255,255,255,.12); border-radius:6px; padding:2px 8px; font-family:'Kosugi Maru',sans-serif; font-size:13px; cursor:pointer; border:1px solid transparent; transition:all .15s; }
+  .conj-tag:hover { background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.3); }
+  .conj-tag.selected { border-color:#f5a623; background:rgba(245,166,35,.18); color:#f5a623; }
+
+  /* ADMIN */
+  /* Sub-tabs inside admin */
+  .sub-tabs { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .sub-tab { padding:8px 18px; border:none; border-radius:20px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; background:rgba(255,255,255,.08); color:var(--subtle); transition:all .2s; }
+  .sub-tab.active { background:rgba(255,255,255,.18); color:var(--text); }
+  .sub-tab:hover { background:rgba(255,255,255,.13); }
+  .sub-page { display:none; }
+  .sub-page.active { display:block; }
+
+  .admin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  .admin-card { border-radius:14px; padding:18px; background:var(--surface); border:2px solid transparent; }
+  .admin-card-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .admin-card-dot { width:14px; height:14px; border-radius:50%; }
+  .admin-card-title { font-weight:900; font-size:16px; }
+  .item-list { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; max-height:200px; overflow-y:auto; }
+  .item-row { display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.05); border-radius:8px; padding:6px 10px; font-family:'Kosugi Maru',sans-serif; font-size:14px; }
+  .item-row span { flex:1; }
+  .item-del { background:none; border:none; color:#E8394D; cursor:pointer; font-size:16px; line-height:1; opacity:.6; transition:opacity .15s; }
+  .item-del:hover { opacity:1; }
+  .add-row { display:flex; gap:8px; }
+  .add-input { flex:1; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:8px; padding:8px 12px; color:var(--text); font-family:'Kosugi Maru',sans-serif; font-size:14px; outline:none; transition:border .2s; }
+  .add-input:focus { border-color:rgba(255,255,255,.3); }
+  .add-btn { padding:8px 14px; border:none; border-radius:8px; font-family:inherit; font-weight:700; cursor:pointer; font-size:18px; line-height:1; transition:all .2s; }
+  .add-btn:hover { filter:brightness(1.15); }
+  .empty-hint { text-align:center; color:var(--subtle); font-size:13px; padding:10px; }
+
+  /* Conjunction admin special */
+  .conj-admin-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .conj-admin-card { border-radius:14px; padding:18px; background:var(--surface); border:2px solid rgba(255,255,255,.1); }
+  .conj-admin-header { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .conj-admin-title { font-weight:900; font-size:15px; flex:1; }
+  .rename-btn { background:none; border:1px solid rgba(255,255,255,.2); border-radius:6px; padding:3px 8px; color:var(--subtle); font-size:11px; cursor:pointer; transition:all .2s; font-family:inherit; }
+  .rename-btn:hover { color:var(--text); border-color:rgba(255,255,255,.4); }
+  .delete-group-btn { background:none; border:none; color:#E8394D; cursor:pointer; font-size:18px; opacity:.5; transition:opacity .2s; }
+  .delete-group-btn:hover { opacity:1; }
+  .new-group-btn { display:block; margin:16px auto 0; padding:11px 28px; border:2px dashed rgba(255,255,255,.2); border-radius:12px; background:none; color:var(--subtle); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; transition:all .2s; width:100%; }
+  .new-group-btn:hover { border-color:rgba(255,255,255,.4); color:var(--text); }
+
+  /* inline edit */
+  .inline-edit { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.2); border-radius:6px; padding:3px 8px; color:var(--text); font-family:'Kosugi Maru',sans-serif; font-size:14px; outline:none; width:100%; }
+
+  /* colors */
+  .c-red    { --c:#E8394D; } .c-yellow { --c:#F5A623; } .c-blue   { --c:#2D7DD2; }
+  .c-green  { --c:#27A65C; } .c-purple { --c:#7B4FBE; }
+  .card-slot.c-red    { background:rgba(232,57,77,.13); border:2px solid rgba(232,57,77,.35); }
+  .card-slot.c-yellow { background:rgba(245,166,35,.13); border:2px solid rgba(245,166,35,.35); }
+  .card-slot.c-blue   { background:rgba(45,125,210,.13); border:2px solid rgba(45,125,210,.35); }
+  .card-slot.c-green  { background:rgba(39,166,92,.13); border:2px solid rgba(39,166,92,.35); }
+  .card-slot.c-purple { background:rgba(123,79,190,.13); border:2px solid rgba(123,79,190,.35); }
+  .admin-card.c-red    { border-color:rgba(232,57,77,.4); }
+  .admin-card.c-yellow { border-color:rgba(245,166,35,.4); }
+  .admin-card.c-blue   { border-color:rgba(45,125,210,.4); }
+  .admin-card.c-green  { border-color:rgba(39,166,92,.4); }
+  .admin-card.c-purple { border-color:rgba(123,79,190,.4); }
+  .text-c { color:var(--c); } .bg-c { background:var(--c); }
+  .story-chip { background:rgba(255,255,255,.1); border:1px solid var(--c); }
+
+  @keyframes popIn { 0%{transform:scale(.5);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }
+  .pop { animation:popIn .35s cubic-bezier(.34,1.56,.64,1) both; }
+
+  @media(max-width:600px){
+    .card-slot { width:calc(50% - 7px); min-height:180px; }
+    .conjunction-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="nav-btn active" style="background:#2D7DD2;color:#fff" onclick="showPage('game',this)">🎲 ゲーム</button>
+  <button class="nav-btn" style="background:#E8394D;color:#fff" onclick="showPage('admin',this)">✏️ データ管理</button>
+</div>
+
+<!-- GAME PAGE -->
+<div id="page-game" class="page active">
+  <div class="game-title">話作りカードゲーム</div>
+  <div class="game-subtitle">5W1H でストーリーを作ろう！</div>
+  <button class="spin-all-btn" onclick="spinAll()">🎰 すべてスピン！</button>
+  <div class="card-row" id="cardRow"></div>
+  <div class="story-area">
+    <h3>📝 あなたのキーワード</h3>
+    <div class="story-chips" id="storyChips">
+      <span style="color:var(--subtle);font-size:13px">スピンしてキーワードを出してみよう！</span>
+    </div>
+    <div class="conjunction-kit">
+      <h4>🔗 接続詞キット — クリックして選ぼう</h4>
+      <div class="conjunction-grid" id="conjGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="page-admin" class="page">
+  <div style="text-align:center;margin-bottom:20px;">
+    <div style="font-size:24px;font-weight:900;letter-spacing:2px;margin-bottom:4px;">データ管理</div>
+    <div style="color:var(--subtle);font-size:13px">各カードにキーワードを追加しよう</div>
+  </div>
+
+  <div class="sub-tabs">
+    <button class="sub-tab active" onclick="showSubTab('cards',this)">🃏 5W1H カード</button>
+    <button class="sub-tab" onclick="showSubTab('conj',this)">🔗 接続詞キット</button>
+  </div>
+
+  <div id="sub-cards" class="sub-page active">
+    <div class="admin-grid" id="adminGrid"></div>
+  </div>
+
+  <div id="sub-conj" class="sub-page">
+    <div class="conj-admin-grid" id="conjAdminGrid"></div>
+    <button class="new-group-btn" onclick="addConjGroup()">＋ 新しいグループを追加</button>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const CARDS = [
+  { key:'who',   label:'WHO',   kanji:'だれが',     color:'c-red',    hex:'#E8394D', emoji:'👤' },
+  { key:'what',  label:'WHAT',  kanji:'なにを',     color:'c-yellow', hex:'#F5A623', emoji:'💡' },
+  { key:'where', label:'WHERE', kanji:'どこで',     color:'c-blue',   hex:'#2D7DD2', emoji:'📍' },
+  { key:'when',  label:'WHEN',  kanji:'いつ',       color:'c-green',  hex:'#27A65C', emoji:'🕐' },
+  { key:'how',   label:'HOW',   kanji:'どのように', color:'c-purple', hex:'#7B4FBE', emoji:'⚡' },
+];
+
+const DEFAULT_CARDS_DATA = {
+  who:   ['先生','学生','子供','お医者さん','ロボット'],
+  what:  ['本を読む','料理をする','旅行する','発明する','音楽を聴く'],
+  where: ['学校で','公園で','宇宙で','海の中で','図書館で'],
+  when:  ['朝早く','夜中に','夏休みに','100年後に','嵐の日に'],
+  how:   ['笑いながら','一人で','チームワークで','秘密に','急いで'],
+};
+
+const DEFAULT_CONJ = [
+  { role:'🌸 はじめに', tags:['ある日、','むかしむかし、','突然、','今日は、'] },
+  { role:'➡️ そして',   tags:['そして、','それから、','まず、','はじめに、'] },
+  { role:'🔁 しかし',   tags:['しかし、','ところが、','でも、','その後、'] },
+  { role:'🏁 だから',   tags:['だから、','そのため、','最後に、','結局、'] },
+];
+
+function loadDB() {
+  try {
+    const s = localStorage.getItem('hanashiDB2');
+    if (s) return JSON.parse(s);
+  } catch(e){}
+  return {
+    cards: JSON.parse(JSON.stringify(DEFAULT_CARDS_DATA)),
+    conj:  JSON.parse(JSON.stringify(DEFAULT_CONJ)),
+  };
+}
+function saveDB() { try { localStorage.setItem('hanashiDB2', JSON.stringify(db)); } catch(e){} }
+
+let db = loadDB();
+let results = {};
+
+// ===================== GAME =====================
+function renderCards() {
+  const row = document.getElementById('cardRow');
+  row.innerHTML = '';
+  CARDS.forEach(card => {
+    const div = document.createElement('div');
+    div.className = `card-slot ${card.color}`;
+    div.style.setProperty('--c', card.hex);
+    div.innerHTML = `
+      <div class="card-slot-label text-c">${card.emoji} ${card.label}</div>
+      <div class="card-slot-kanji text-c">${card.kanji}</div>
+      <div class="card-slot-result" id="result-${card.key}">
+        <span style="color:var(--subtle);font-size:12px">？</span>
+      </div>
+      <button class="spin-btn" onclick="spinOne('${card.key}')">🎲 スピン</button>
+    `;
+    row.appendChild(div);
+  });
+}
+
+function spinOne(key, cb) {
+  const items = db.cards[key] || [];
+  const el = document.getElementById(`result-${key}`);
+  if (!items.length) { el.textContent='(データなし)'; el.style.opacity='.4'; if(cb) cb(); return; }
+  el.className = 'card-slot-result spinning';
+  let ticks = 0, total = 18 + Math.floor(Math.random()*10);
+  const iv = setInterval(() => {
+    el.textContent = items[Math.floor(Math.random()*items.length)];
+    if (++ticks >= total) {
+      clearInterval(iv);
+      const chosen = items[Math.floor(Math.random()*items.length)];
+      el.className = 'card-slot-result pop';
+      el.textContent = chosen;
+      el.style.opacity = '1';
+      results[key] = chosen;
+      updateStoryChips();
+      if (cb) cb();
+    }
+  }, 80);
+}
+
+function spinAll() {
+  let i = 0;
+  (function next() { if (i < CARDS.length) spinOne(CARDS[i++].key, next); })();
+}
+
+function updateStoryChips() {
+  const area = document.getElementById('storyChips');
+  const chips = CARDS.map(c => {
+    const v = results[c.key]; if (!v) return '';
+    return `<span class="story-chip" style="--c:${c.hex};color:${c.hex}">${c.emoji} ${v}</span>`;
+  }).join('');
+  area.innerHTML = chips || `<span style="color:var(--subtle);font-size:13px">スピンしてキーワードを出してみよう！</span>`;
+}
+
+// ===================== CONJUNCTIONS (GAME) =====================
+function renderConjunctions() {
+  const grid = document.getElementById('conjGrid');
+  grid.innerHTML = '';
+  db.conj.forEach((conj, ci) => {
+    const div = document.createElement('div');
+    div.className = 'conj-card';
+    div.innerHTML = `
+      <div class="conj-role">${conj.role}</div>
+      <div class="conj-options">
+        ${conj.tags.map((t,ti) =>
+          `<span class="conj-tag" id="conj-${ci}-${ti}" onclick="toggleConj(${ci},${ti})">${t}</span>`
+        ).join('')}
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+const selectedConj = {};
+function toggleConj(ci, ti) {
+  const key = `c${ci}`, prev = selectedConj[key];
+  if (prev !== undefined) { const e = document.getElementById(`conj-${ci}-${prev}`); if(e) e.classList.remove('selected'); }
+  if (prev === ti) { delete selectedConj[key]; }
+  else { selectedConj[key]=ti; document.getElementById(`conj-${ci}-${ti}`).classList.add('selected'); }
+}
+
+// ===================== ADMIN — 5W1H =====================
+function renderAdmin() {
+  const grid = document.getElementById('adminGrid');
+  grid.innerHTML = '';
+  CARDS.forEach(card => {
+    const items = db.cards[card.key] || [];
+    const div = document.createElement('div');
+    div.className = `admin-card ${card.color}`;
+    div.style.setProperty('--c', card.hex);
+    div.innerHTML = `
+      <div class="admin-card-header">
+        <div class="admin-card-dot bg-c"></div>
+        <div class="admin-card-title text-c">${card.emoji} ${card.label} — ${card.kanji}</div>
+        <div style="margin-left:auto;font-size:12px;color:var(--subtle)">${items.length}件</div>
+      </div>
+      <div class="item-list" id="list-${card.key}">
+        ${items.length===0 ? `<div class="empty-hint">まだデータがありません</div>` :
+          items.map((item,i)=>`
+            <div class="item-row"><span>${item}</span>
+              <button class="item-del" onclick="deleteCardItem('${card.key}',${i})">✕</button>
+            </div>`).join('')}
+      </div>
+      <div class="add-row">
+        <input class="add-input" id="input-${card.key}" placeholder="キーワードを入力…"
+               onkeydown="if(event.key==='Enter') addCardItem('${card.key}')">
+        <button class="add-btn bg-c" onclick="addCardItem('${card.key}')">＋</button>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function addCardItem(key) {
+  const input = document.getElementById(`input-${key}`);
+  const val = input.value.trim(); if (!val) return;
+  if (!db.cards[key]) db.cards[key]=[];
+  db.cards[key].push(val); input.value='';
+  saveDB(); renderAdmin();
+}
+function deleteCardItem(key, i) { db.cards[key].splice(i,1); saveDB(); renderAdmin(); }
+
+// ===================== ADMIN — CONJUNCTIONS =====================
+function renderConjAdmin() {
+  const grid = document.getElementById('conjAdminGrid');
+  grid.innerHTML = '';
+  db.conj.forEach((conj, ci) => {
+    const div = document.createElement('div');
+    div.className = 'conj-admin-card';
+    div.innerHTML = `
+      <div class="conj-admin-header">
+        <div class="conj-admin-title" id="conj-title-${ci}">${conj.role}</div>
+        <button class="rename-btn" onclick="renameConjGroup(${ci})">✏️ 名前変更</button>
+        <button class="delete-group-btn" onclick="deleteConjGroup(${ci})" title="グループ削除">🗑️</button>
+      </div>
+      <div class="item-list" id="conj-list-${ci}">
+        ${conj.tags.length===0 ? `<div class="empty-hint">タグがありません</div>` :
+          conj.tags.map((tag,ti)=>`
+            <div class="item-row"><span>${tag}</span>
+              <button class="item-del" onclick="deleteConjTag(${ci},${ti})">✕</button>
+            </div>`).join('')}
+      </div>
+      <div class="add-row">
+        <input class="add-input" id="conj-input-${ci}" placeholder="接続詞を入力… (例: しかも、)"
+               onkeydown="if(event.key==='Enter') addConjTag(${ci})">
+        <button class="add-btn" style="background:#7B4FBE;color:#fff" onclick="addConjTag(${ci})">＋</button>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function addConjTag(ci) {
+  const input = document.getElementById(`conj-input-${ci}`);
+  const val = input.value.trim(); if (!val) return;
+  db.conj[ci].tags.push(val); input.value='';
+  saveDB(); renderConjAdmin(); renderConjunctions();
+}
+function deleteConjTag(ci, ti) {
+  db.conj[ci].tags.splice(ti,1);
+  saveDB(); renderConjAdmin(); renderConjunctions();
+}
+function deleteConjGroup(ci) {
+  if (!confirm(`「${db.conj[ci].role}」グループを削除しますか？`)) return;
+  db.conj.splice(ci,1);
+  saveDB(); renderConjAdmin(); renderConjunctions();
+}
+function addConjGroup() {
+  const name = prompt('新しいグループ名を入力してください:', '🔸 新しいグループ');
+  if (!name) return;
+  db.conj.push({ role: name, tags:[] });
+  saveDB(); renderConjAdmin(); renderConjunctions();
+}
+function renameConjGroup(ci) {
+  const current = db.conj[ci].role;
+  const name = prompt('グループ名を変更:', current);
+  if (!name || name===current) return;
+  db.conj[ci].role = name;
+  saveDB(); renderConjAdmin(); renderConjunctions();
+}
+
+// ===================== NAV =====================
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  btn.classList.add('active');
+  if (name==='admin') { renderAdmin(); renderConjAdmin(); }
+}
+
+function showSubTab(name, btn) {
+  document.querySelectorAll('.sub-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`sub-${name}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ===================== INIT =====================
+renderCards();
+renderConjunctions();
+</script>
+</body>
+</html>
